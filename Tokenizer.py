@@ -1,22 +1,36 @@
-def tokenize(text):
+import pandas as pd
+import random
+from transformers import AutoTokenizer
 
-    chars = sorted(list(set(text.lower())))
 
-    stoi = {ch: i for i, ch in enumerate(chars)}
-    itos = {i: ch for ch, i in stoi.items()}
+def load_text_from_csv(file_path, text_column):
+    df = pd.read_csv(file_path)
 
-    print(f"Vocabulary: {chars}")
+    text = " ".join(df[text_column].dropna().astype(str).tolist())
 
-    def encode(text):
-        return [stoi[ch] for ch in text.lower()]
+    return text
 
-    def decode(encoded):
-        return "".join([itos[i] for i in encoded])
 
-    encoded_list = encode(text)
-    print(f"Encoded: {encoded_list}")
+text = load_text_from_csv("train.csv", "text")
 
-    decoded_text = decode(encoded_list)
-    print(f"Decoded: {decoded_text}")
+tokenizer = AutoTokenizer.from_pretrained("gpt2")
 
-tokenize("Srijith is the best")
+encoded_text = tokenizer.encode(text)
+
+context_length = 100
+batch_size = 4
+
+starting_index = random.randint(
+    0,
+    len(encoded_text) - (batch_size * context_length) - 1
+)
+
+for i in range(
+    starting_index,
+    starting_index + batch_size * context_length,
+    context_length
+):
+
+    input_seq = encoded_text[i : i + context_length]
+
+    target_seq = encoded_text[i + 1 : i + 1 + context_length]
